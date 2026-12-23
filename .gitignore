@@ -1,0 +1,5 @@
+bin/
+obj/
+.vs/
+# Generated from the installed game by tools/GenerateAnims.cs: Klei's art, so not committed.
+anim/

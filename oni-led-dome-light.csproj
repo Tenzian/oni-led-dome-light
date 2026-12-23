@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- The game's own assemblies reference netstandard 2.1 (Unity 6 default API profile). -->
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>LEDDomeLight</AssemblyName>
+    <RootNamespace>OniLEDDomeLight</RootNamespace>
+    <Nullable>disable</Nullable>
+    <OniData Condition="'$(OniData)' == ''">D:\Games\Steam\steamapps\common\OxygenNotIncluded\OxygenNotIncluded_Data</OniData>
+    <OniManaged>$(OniData)\Managed</OniManaged>
+    <!-- Dev mods are not auto-disabled by the game after a crash, unlike Steam ones. -->
+    <ModDir>$(USERPROFILE)\Documents\Klei\OxygenNotIncluded\mods\Dev\$(MSBuildProjectName)</ModDir>
+  </PropertyGroup>
+
+  <!-- Private=false: the game already ships these, so they must not be copied next to the mod. -->
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(OniManaged)\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- KMonoBehaviour and KSerialization live here. -->
+    <Reference Include="Assembly-CSharp-firstpass">
+      <HintPath>$(OniManaged)\Assembly-CSharp-firstpass.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- The game's own Harmony (2.4.2), so there is no NuGet dependency. -->
+    <Reference Include="0Harmony">
+      <HintPath>$(OniManaged)\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(OniManaged)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- tools/ holds a file-based app that generates the anim folder, not part of the mod assembly. -->
+  <ItemGroup>
+    <Compile Remove="tools\**" />
+  </ItemGroup>
+
+  <!-- The art is not committed, so a fresh clone generates it from the installed game. The items are
+       listed here rather than above because the files may not exist until the Exec has run. -->
+  <Target Name="DeployToDevMods" AfterTargets="Build">
+    <Exec Condition="!Exists('$(MSBuildProjectDirectory)\anim')"
+          Command="dotnet run --file tools/GenerateAnims.cs -- &quot;$(OniData)&quot;"
+          WorkingDirectory="$(MSBuildProjectDirectory)" />
+    <ItemGroup>
+      <ModAnim Include="anim\**" />
+    </ItemGroup>
+    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)\mod.yaml;$(MSBuildProjectDirectory)\mod_info.yaml"
+          DestinationFolder="$(ModDir)" />
+    <Copy SourceFiles="@(ModAnim)" DestinationFiles="@(ModAnim->'$(ModDir)\anim\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Message Importance="high" Text="Deployed to $(ModDir)" />
+  </Target>
+
+</Project>
